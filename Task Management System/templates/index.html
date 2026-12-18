@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand">
+            <span class="logo-icon">📋</span> Task Manager
+        </div>
+        <div class="nav-user">
+            <span class="user-greeting">👤 <strong>{{ session.username }}</strong></span>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Sign Out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <!-- DASHBOARD STATISTICS -->
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <div class="stat-label">Total Tasks</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
+        <div class="stat-card stat-pending">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value">{{ stats.pending }}</div>
+        </div>
+        <div class="stat-card stat-completed">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value">{{ stats.completed }}</div>
+        </div>
+        <div class="stat-card stat-overdue">
+            <div class="stat-label">Overdue</div>
+            <div class="stat-value">{{ stats.overdue }}</div>
+        </div>
+    </div>
+
+    <!-- SEARCH & FILTER TOOLBAR -->
+    <div class="filter-card">
+        <form method="GET" action="{{ url_for('index') }}" class="filter-form">
+            <div class="filter-group filter-search">
+                <input type="text" name="q" value="{{ search_query }}" placeholder="🔍 Search tasks by title or description...">
+            </div>
+
+            <div class="filter-group">
+                <select name="priority">
+                    <option value="All" {% if priority_filter == 'All' %}selected{% endif %}>Priority: All</option>
+                    <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>Priority: High</option>
+                    <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Priority: Medium</option>
+                    <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Priority: Low</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <select name="status">
+                    <option value="All" {% if status_filter == 'All' %}selected{% endif %}>Status: All</option>
+                    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Status: Pending</option>
+                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Status: Completed</option>
+                </select>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                {% if search_query or priority_filter != 'All' or status_filter != 'All' %}
+                    <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- ADD TASK BOX -->
+    <div class="form-box">
+        <h2>Add New Task</h2>
+        <form action="{{ url_for('add_task') }}" method="POST">
+            <label for="task-title">Task Title *</label>
+            <input type="text" id="task-title" name="title" placeholder="What needs to be done?" required>
+
+            <label for="task-desc">Description</label>
+            <textarea id="task-desc" name="description" placeholder="Optional details, notes, or subtasks..."></textarea>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label for="task-priority">Priority</label>
+                    <select id="task-priority" name="priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-col">
+                    <label for="task-due">Due Date</label>
+                    <input type="date" id="task-due" name="due_date">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Add Task</button>
+        </form>
+    </div>
+
+    <!-- TASK LIST -->
+    <div class="tasks-header">
+        <h2>My Tasks ({{ total_filtered }})</h2>
+    </div>
+
+    {% if tasks %}
+    <div class="task-list">
+        {% for task in tasks %}
+        <div class="task-card {% if task.status == 'Completed' %}task-completed{% endif %}">
+            <div class="task-card-header">
+                <h3 class="task-title">{{ task.title }}</h3>
+                <div class="badges">
+                    <span class="badge badge-priority badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                    <span class="badge badge-status badge-{{ task.status|lower }}">{{ task.status }}</span>
+                    {% if task.is_overdue %}
+                        <span class="badge badge-overdue">⚠️ Overdue</span>
+                    {% elif task.is_due_soon %}
+                        <span class="badge badge-due-soon">⏰ Due Soon</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <p class="task-description">{{ task.description or "No description provided." }}</p>
+
+            <div class="task-meta">
+                <span>📅 <strong>Due:</strong> {{ task.due_date or "No deadline" }}</span>
+            </div>
+
+            <div class="actions">
+                <a class="btn-edit" href="{{ url_for('edit_task', task_id=task.id) }}">Edit</a>
+                <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this task?');">
+                    <button class="btn-delete" type="submit">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+            <a class="page-link" href="{{ url_for('index', page=page-1, q=search_query, priority=priority_filter, status=status_filter) }}">← Previous</a>
+        {% else %}
+            <span class="page-link disabled">← Previous</span>
+        {% endif %}
+
+        <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
+
+        {% if page < total_pages %}
+            <a class="page-link" href="{{ url_for('index', page=page+1, q=search_query, priority=priority_filter, status=status_filter) }}">Next →</a>
+        {% else %}
+            <span class="page-link disabled">Next →</span>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <p class="empty-icon">📝</p>
+        <p class="empty-text">No tasks found.</p>
+        <p class="empty-subtext">Add a new task above or adjust your search filter criteria.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>

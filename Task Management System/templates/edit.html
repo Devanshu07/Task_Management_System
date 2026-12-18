@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Task - Task Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="nav-brand">
+            <span class="logo-icon">📋</span> Task Manager
+        </div>
+        <div class="nav-user">
+            <span class="user-greeting">👤 <strong>{{ session.username }}</strong></span>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Sign Out</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="form-box">
+        <h2>Edit Task</h2>
+
+        <form method="POST">
+            <label for="title">Task Title *</label>
+            <input type="text" id="title" name="title" value="{{ task.title }}" required>
+
+            <label for="description">Description</label>
+            <textarea id="description" name="description">{{ task.description or "" }}</textarea>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority">
+                        <option value="Low" {% if task.priority == 'Low' %}selected{% endif %}>Low</option>
+                        <option value="Medium" {% if task.priority == 'Medium' %}selected{% endif %}>Medium</option>
+                        <option value="High" {% if task.priority == 'High' %}selected{% endif %}>High</option>
+                    </select>
+                </div>
+
+                <div class="form-col">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
+                        <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    </select>
+                </div>
+            </div>
+
+            <label for="due_date">Due Date</label>
+            <input type="date" id="due_date" name="due_date" value="{{ task.due_date or '' }}">
+
+            <div class="edit-actions">
+                <button type="submit" class="btn btn-primary">Update Task</button>
+                <a class="btn btn-secondary" href="{{ url_for('index') }}">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>
